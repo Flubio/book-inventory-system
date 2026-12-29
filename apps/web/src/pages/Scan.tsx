@@ -10,11 +10,12 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link } from 'react-router';
 import { useCanWrite } from '../App.tsx';
 import { api } from '../api.ts';
 import { coverSrc } from '../components/Cover.tsx';
 import { Spinner } from '../components/Loading.tsx';
+import { useHandedCode } from '../hooks.ts';
 import { flushScans, isOffline, pendingScans, queueScan, subscribePending } from '../offline.ts';
 
 const CameraScanner = lazy(() => import('../components/CameraScanner.tsx'));
@@ -91,15 +92,7 @@ export function Scan() {
     [mode, shelf, borrower, queryClient, report],
   );
 
-  // A code handed over by the global keyboard wedge.
-  const handed = useLocation().state as { code: string; key: number } | null;
-  const handledKey = useRef(0);
-  useEffect(() => {
-    if (handed && handledKey.current !== handed.key) {
-      handledKey.current = handed.key;
-      void submit(handed.code);
-    }
-  }, [handed, submit]);
+  useHandedCode(submit);
 
   useEffect(() => {
     const sync = () =>

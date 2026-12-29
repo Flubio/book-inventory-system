@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bulk page for adding many ISBNs at once.
 - Loading indicators for lookups, scans and other requests.
 - The book form looks up a complete ISBN by itself and offers to fill the fields.
 - Fix: filling from ISBN no longer discards unsaved input.

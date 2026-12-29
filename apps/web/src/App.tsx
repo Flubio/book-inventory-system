@@ -6,6 +6,7 @@ import { ApiError, api } from './api.ts';
 import { ActivityBar, Spinner } from './components/Loading.tsx';
 import { useKeyboardWedge, useLiveUpdates } from './hooks.ts';
 import { BookPage } from './pages/BookPage.tsx';
+import { Bulk } from './pages/Bulk.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
 import { Library } from './pages/Library.tsx';
 import { Loans } from './pages/Loans.tsx';
@@ -60,6 +61,7 @@ function Shell() {
         <strong>📚 Book Inventory</strong>
         <nav>
           <NavLink to="/scan">Scan</NavLink>
+          {user.role !== 'viewer' && <NavLink to="/bulk">Bulk</NavLink>}
           <NavLink to="/" end>
             Library
           </NavLink>
@@ -75,6 +77,7 @@ function Shell() {
         <Routes>
           <Route path="/" element={<Library />} />
           <Route path="/scan" element={<Scan />} />
+          {user.role !== 'viewer' && <Route path="/bulk" element={<Bulk />} />}
           <Route path="/books/new" element={<BookPage />} />
           <Route path="/books/:id" element={<BookPage />} />
           <Route path="/loans" element={<Loans />} />

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseCsv, toCsv } from './csv.ts';
-import { normalizeIsbn } from './isbn.ts';
+import { normalizeIsbn, parseIsbnList } from './isbn.ts';
 import { bookPatchSchema } from './schemas.ts';
 
 test('normalizeIsbn accepts the shapes scanners and humans produce', () => {
@@ -29,4 +29,12 @@ test('CSV export defuses spreadsheet formulas', () => {
 
 test('a patch never fills in defaults', () => {
   assert.deepEqual(bookPatchSchema.parse({ rating: 4 }), { rating: 4 });
+});
+
+test('a bulk list keeps repeats and flags junk', () => {
+  assert.deepEqual(parseIsbnList('9780306406157\r\n\n0-306-40615-2, nope;\t'), [
+    { code: '9780306406157', isbn: '9780306406157' },
+    { code: '0-306-40615-2', isbn: '9780306406157' },
+    { code: 'nope', isbn: null },
+  ]);
 });

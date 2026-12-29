@@ -6,6 +6,7 @@ with title, authors and cover. Your library is then reachable from every device 
 ## Features
 
 - **Scan modes:** add, check, lend, return, remove. Success and failure sound different.
+- **Bulk add:** scan a whole stack into a list, then add them all at once.
 - **Any scanner:** USB and Bluetooth "keyboard" scanners work from every page. Phones can use the camera.
 - **Automatic metadata** from Open Library and K10plus (good for academic and technical books), plus
   Google Books if you set a key, and manual entry for the rest.

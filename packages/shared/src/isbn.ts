@@ -32,3 +32,12 @@ export function normalizeIsbn(input: string): string | null {
   const stem = `978${value.slice(0, 9)}`;
   return stem + isbn13CheckDigit(stem);
 }
+
+/** Splits scanned or pasted text (one code per line, or separated by commas, semicolons or tabs). */
+export function parseIsbnList(text: string): { code: string; isbn: string | null }[] {
+  return text
+    .split(/[\n\r,;\t]+/)
+    .map((code) => code.trim())
+    .filter(Boolean)
+    .map((code) => ({ code, isbn: normalizeIsbn(code) }));
+}
