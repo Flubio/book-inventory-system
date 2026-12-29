@@ -1,11 +1,21 @@
-name: Desktop builds
+name: Release
+
+# A v* tag builds the desktop apps and attaches them to the GitHub Release of that tag.
+# "Run workflow" with a tag does the same for a tag that already exists.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and release (empty builds without releasing)
+        required: false
 
 permissions:
   contents: read
+
+env:
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   build:
@@ -15,15 +25,39 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @books/desktop dist
+      # The app version follows the tag, so v1.2.0 does not ship files named 1.0.0.
+      - run: pnpm --filter @books/desktop dist ${TAG:+-c.extraMetadata.version=${TAG#v}}
+        shell: bash
       - uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.os }}
+          if-no-files-found: error
           path: |
             apps/desktop/release/*.AppImage
             apps/desktop/release/*.dmg
             apps/desktop/release/*.exe
+
+  release:
+    needs: build
+    if: inputs.tag != '' || github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create the release, or update its files on a re-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          gh release upload "$TAG" dist/* --clobber
