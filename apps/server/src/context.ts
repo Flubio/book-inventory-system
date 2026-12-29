@@ -3,6 +3,7 @@ import type { Role, User } from '@books/shared';
 import type { FastifyRequest } from 'fastify';
 import type { Auth } from './auth.ts';
 import type { Config } from './config.ts';
+import type { Covers } from './covers.ts';
 import { HttpError } from './errors.ts';
 import type { Library } from './library.ts';
 import type { createLookup } from './lookup.ts';
@@ -12,6 +13,7 @@ export interface Context {
   db: DatabaseSync;
   auth: Auth;
   library: Library;
+  covers: Covers;
   lookup: ReturnType<typeof createLookup>;
   /** Tells every connected client that the library changed. */
   changed(): void;

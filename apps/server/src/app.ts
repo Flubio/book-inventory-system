@@ -17,6 +17,7 @@ import {
 import { createAuth } from './auth.ts';
 import type { Config } from './config.ts';
 import type { Context } from './context.ts';
+import { createCovers } from './covers.ts';
 import { openDatabase } from './db.ts';
 import { HttpError } from './errors.ts';
 import { createLibrary } from './library.ts';
@@ -34,7 +35,7 @@ declare module 'fastify' {
   }
 }
 
-export async function buildApp(config: Config, fetcher: Fetch = fetch) {
+export async function buildApp(config: Config, fetcher: Fetch = fetch, coverDelayMs?: number) {
   const app = Fastify({
     logger: config.logLevel === 'silent' ? false : { level: config.logLevel },
     trustProxy: config.trustProxy,
@@ -44,13 +45,16 @@ export async function buildApp(config: Config, fetcher: Fetch = fetch) {
 
   const db = openDatabase(config.dbPath);
   const listeners = new Set<ServerResponse>();
+  const covers = createCovers(db, fetcher, coverDelayMs);
   const ctx: Context = {
     config,
     db,
     auth: createAuth(db),
     library: createLibrary(db),
+    covers,
     lookup: createLookup(db, fetcher, config.googleBooksKey),
     changed: () => {
+      void covers.backfill().catch((error) => app.log.error(error));
       for (const listener of listeners) listener.write('data: changed\n\n');
     },
   };
@@ -153,7 +157,12 @@ export async function buildApp(config: Config, fetcher: Fetch = fetch) {
     return reply.code(404).send({ message: 'Not found' });
   });
 
+  // Fetches covers for books that were added before covers were cached.
+  app.addHook('onReady', async () => {
+    void covers.backfill().catch((error) => app.log.error(error));
+  });
   app.addHook('preClose', async () => {
+    covers.stop();
     for (const listener of listeners) listener.end();
   });
   app.addHook('onClose', async () => db.close());

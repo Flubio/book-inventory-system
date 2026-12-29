@@ -8,7 +8,7 @@ flowchart LR
   L[CLI] --> C
   C -->|HTTP + JSON| A[Fastify API]
   A --> DB[(SQLite)]
-  A --> O[Open Library / Google Books]
+  A --> O[Open Library / K10plus / Google Books]
   A -.->|server-sent events| W
 ```
 
@@ -28,6 +28,8 @@ flowchart LR
 - **One UI.** The desktop app loads the web app from the server, so the two cannot drift.
 - **Invariant:** open loans never exceed owned copies. Every write is checked inside a transaction.
 - **Idempotent scans.** Clients send a `requestId`, so retrying after a dropped connection cannot double count.
+- **Cached covers.** Stored in SQLite and fetched in the background one at a time, only from known cover
+  hosts. A cover URL on any other host is left to the browser.
 - **Shared library.** One instance is one library; accounts control who may change it.
 
 ## Limits

@@ -13,6 +13,7 @@ import {
 import { Link, useLocation } from 'react-router';
 import { useCanWrite } from '../App.tsx';
 import { api } from '../api.ts';
+import { coverSrc } from '../components/Cover.tsx';
 import { flushScans, isOffline, pendingScans, queueScan, subscribePending } from '../offline.ts';
 
 const CameraScanner = lazy(() => import('../components/CameraScanner.tsx'));
@@ -170,7 +171,7 @@ export function Scan() {
       <ul className="log" aria-live="polite">
         {log.map((entry) => (
           <li key={entry.id} className={entry.ok ? 'ok' : 'error'}>
-            {entry.result?.book.coverUrl && <img src={entry.result.book.coverUrl} alt="" />}
+            {entry.result?.book.coverUrl && <img src={coverSrc(entry.result.book)} alt="" />}
             <span>{entry.message}</span>
             {entry.result && <Link to={`/books/${entry.result.book.id}`}>Open</Link>}
             {!entry.ok && entry.isbn && canWrite && (

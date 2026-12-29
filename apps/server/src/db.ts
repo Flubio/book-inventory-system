@@ -77,6 +77,7 @@ const migrations = [
     VALUES (new.id,new.title,new.authors,new.publisher,new.isbn,new.tags,new.notes);
   END;
   `,
+  `CREATE TABLE covers (url TEXT PRIMARY KEY, type TEXT, data BLOB, fetched_at INTEGER NOT NULL);`,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

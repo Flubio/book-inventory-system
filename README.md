@@ -7,7 +7,9 @@ with title, authors and cover. Your library is then reachable from every device 
 
 - **Scan modes:** add, check, lend, return, remove. Success and failure sound different.
 - **Any scanner:** USB and Bluetooth "keyboard" scanners work from every page. Phones can use the camera.
-- **Automatic metadata** from Open Library, with Google Books as fallback, and manual entry for the rest.
+- **Automatic metadata** from Open Library and K10plus (good for academic and technical books), plus
+  Google Books if you set a key, and manual entry for the rest.
+- **Covers are cached** on your server: downloaded once, included in backups.
 - **Loans** with due dates and overdue highlighting.
 - **Shelves, tags, ratings, reading status, notes** and accent-insensitive full-text search.
 - **Household accounts** with admin, member and viewer roles.
@@ -54,14 +56,14 @@ pnpm check      # lint, types, tests, build
 
 ## Configuration
 
-| Variable               | Default            | Meaning                                                       |
-| ---------------------- | ------------------ | ------------------------------------------------------------- |
-| `PORT` / `HOST`        | `3000` / `0.0.0.0` | Listen address                                                |
-| `DB_PATH`              | `data/library.db`  | SQLite database file                                          |
-| `GOOGLE_BOOKS_API_KEY` | empty              | Raises the Google Books quota                                 |
-| `SECURE_COOKIES`       | `false`            | Set `true` when served over HTTPS                             |
-| `TRUST_PROXY`          | `false`            | Set `true` only when reachable solely through a reverse proxy |
-| `LOG_LEVEL`            | `info`             | `silent`, `error`, `warn`, `info`, `debug`                    |
+| Variable               | Default            | Meaning                                                                 |
+| ---------------------- | ------------------ | ----------------------------------------------------------------------- |
+| `PORT` / `HOST`        | `3000` / `0.0.0.0` | Listen address                                                          |
+| `DB_PATH`              | `data/library.db`  | SQLite database file                                                    |
+| `GOOGLE_BOOKS_API_KEY` | empty              | Enables Google Books as a third source (it has no usable keyless quota) |
+| `SECURE_COOKIES`       | `false`            | Set `true` when served over HTTPS                                       |
+| `TRUST_PROXY`          | `false`            | Set `true` only when reachable solely through a reverse proxy           |
+| `LOG_LEVEL`            | `info`             | `silent`, `error`, `warn`, `info`, `debug`                              |
 
 ## Documentation
 

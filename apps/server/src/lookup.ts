@@ -1,4 +1,7 @@
-/** Book metadata from Open Library, falling back to Google Books. Hits are cached forever. */
+/**
+ * Book metadata from Open Library, then K10plus (the German academic union catalogue, strong on
+ * technical and scientific titles), then Google Books if a key is configured. Hits are cached forever.
+ */
 import type { DatabaseSync } from 'node:sqlite';
 import { type BookDraft, bookInputSchema } from '@books/shared';
 import { HttpError } from './errors.ts';
@@ -6,15 +9,17 @@ import { HttpError } from './errors.ts';
 export type Fetch = typeof fetch;
 type Metadata = Partial<BookDraft> & { title: string };
 
-// biome-ignore lint/suspicious/noExplicitAny: third-party JSON, every field is validated below
-async function getJson(fetcher: Fetch, url: string): Promise<any> {
+async function get(fetcher: Fetch, url: string, timeoutMs = 6000): Promise<Response> {
   const response = await fetcher(url, {
     headers: { 'user-agent': 'book-inventory-system/1.0' },
-    signal: AbortSignal.timeout(6000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`${new URL(url).host} answered ${response.status}`);
-  return response.json();
+  return response;
 }
+
+// biome-ignore lint/suspicious/noExplicitAny: third-party JSON, every field is validated below
+const getJson = async (fetcher: Fetch, url: string): Promise<any> => (await get(fetcher, url)).json();
 
 async function openLibrary(fetcher: Fetch, isbn: string): Promise<Metadata | null> {
   const data = await getJson(
@@ -33,8 +38,58 @@ async function openLibrary(fetcher: Fetch, isbn: string): Promise<Metadata | nul
   };
 }
 
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const decodeXml = (text: string) =>
+  text.replace(/&(#x?[\da-f]+|\w+);/gi, (whole, name: string) => {
+    if (name[0] !== '#') return ENTITIES[name] ?? whole;
+    const code = name[1] === 'x' ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+
+/** K10plus answers in Dublin Core XML, which is flat enough to read without an XML parser. */
+async function k10plus(fetcher: Fetch, isbn: string): Promise<Metadata | null> {
+  const response = await get(
+    fetcher,
+    `https://sru.k10plus.de/opac-de-627?version=1.1&operation=searchRetrieve&query=pica.isb%3D${isbn}&recordSchema=dc&maximumRecords=5`,
+    // Regularly needs 5 seconds or more.
+    15_000,
+  );
+  const records = (await response.text()).match(/<oai_dc:dc[\s>][\s\S]*?<\/oai_dc:dc>/g) ?? [];
+  // E-book records for the same ISBN are often sparser, so the printed edition wins.
+  const record = records.find((r) => />print<\/dc:format>/.test(r)) ?? records[0];
+  if (!record) return null;
+  const all = (tag: string) =>
+    [...record.matchAll(new RegExp(`<dc:${tag}[^>]*>([^<]*)</dc:${tag}>`, 'g'))].map((m) =>
+      decodeXml(m[1] as string).trim(),
+    );
+  const [title] = all('title');
+  if (!title) return null;
+  const authors = all('contributor')
+    .filter((c) => /\((VerfasserIn|Verfasser)\)/.test(c))
+    // "Kleppmann, Martin (VerfasserIn)" becomes "Martin Kleppmann".
+    .map((c) =>
+      c
+        .replace(/\s*\(.*\)$/, '')
+        .split(', ')
+        .reverse()
+        .join(' '),
+    );
+  const pages = all('format')
+    .join(' ')
+    .match(/(\d+) (Seiten|pages)/)?.[1];
+  return {
+    title,
+    authors,
+    published: all('date').join(' ').match(/\d{4}/)?.[0],
+    language: all('language')[0],
+    pages: pages ? Number(pages) : undefined,
+  };
+}
+
 async function googleBooks(fetcher: Fetch, isbn: string, key?: string): Promise<Metadata | null> {
-  const auth = key ? `&key=${encodeURIComponent(key)}` : '';
+  // Without a key the shared anonymous quota is zero, so asking would only report a false outage.
+  if (!key) return null;
+  const auth = `&key=${encodeURIComponent(key)}`;
   const data = await getJson(fetcher, `https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}${auth}`);
   const info = data.items?.[0]?.volumeInfo;
   if (!info?.title) return null;
@@ -56,7 +111,7 @@ export function createLookup(db: DatabaseSync, fetcher: Fetch = fetch, googleKey
     if (cached) return JSON.parse(cached.data as string);
 
     let failed = false;
-    for (const provider of [openLibrary, googleBooks]) {
+    for (const provider of [openLibrary, k10plus, googleBooks]) {
       try {
         const found = await provider(fetcher, isbn, googleKey);
         if (!found) continue;

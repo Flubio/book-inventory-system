@@ -8,17 +8,35 @@ import {
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { type Context, requireRole } from '../context.ts';
+import { isCacheable } from '../covers.ts';
 import { HttpError } from '../errors.ts';
 import { idParams } from './accounts.ts';
 
 export const bookRoutes: FastifyPluginAsyncZod<{ ctx: Context }> = async (app, { ctx }) => {
-  const { library, lookup, changed } = ctx;
+  const { library, lookup, changed, covers } = ctx;
   const write = requireRole('member');
 
   app.get('/books', { schema: { querystring: bookQuerySchema } }, async (request) =>
     library.list(request.query),
   );
   app.get('/books/:id', { schema: { params: idParams } }, async (request) => library.get(request.params.id));
+  app.get(
+    '/books/:id/cover',
+    // A library page asks for dozens of covers at once, which must not eat the normal request budget.
+    { schema: { params: idParams }, config: { rateLimit: { max: 3000, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const { coverUrl } = library.get(request.params.id);
+      if (!coverUrl) throw new HttpError(404, 'This book has no cover');
+      if (!isCacheable(coverUrl)) return reply.redirect(coverUrl);
+      const cover = await covers.get(coverUrl);
+      if (!cover) throw new HttpError(404, 'Cover is not available right now');
+      // The web app puts the source URL in the query string, so a changed cover gets a new address.
+      return reply
+        .header('cache-control', 'private, max-age=31536000, immutable')
+        .type(cover.type)
+        .send(Buffer.from(cover.data));
+    },
+  );
   app.post('/books', { preHandler: write, schema: { body: bookInputSchema } }, async (request, reply) => {
     const book = library.insert(request.body, request.user.username);
     changed();

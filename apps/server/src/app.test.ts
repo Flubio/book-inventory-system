@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { after, before, describe, test } from 'node:test';
 import { buildApp } from './app.ts';
 import { config } from './config.ts';
-import type { Fetch } from './lookup.ts';
+import { openDatabase } from './db.ts';
+import { createLookup, type Fetch } from './lookup.ts';
 
 const ISBN = '9780306406157';
 let lookups = 0;
@@ -113,6 +114,74 @@ describe('API', () => {
     });
     assert.equal(result.statusCode, 503);
     await down.close();
+  });
+
+  test('the second source is asked when the first does not know the book', async () => {
+    const xml = `<oai_dc:dc x="y"><dc:title>Data &amp; Systems</dc:title>
+      <dc:contributor>Kleppmann, Martin (VerfasserIn)</dc:contributor>
+      <dc:contributor>Langenau, Frank (ÜbersetzerIn)</dc:contributor>
+      <dc:date>February 2026</dc:date><dc:format>xxii, 647 Seiten</dc:format></oai_dc:dc>`;
+    const asked: string[] = [];
+    const lookup = createLookup(openDatabase(':memory:'), async (input) => {
+      const url = String(input);
+      asked.push(new URL(url).host);
+      return new Response(url.includes('k10plus') ? xml : '{}');
+    });
+    assert.deepEqual(await lookup('9781098119065'), {
+      isbn: '9781098119065',
+      title: 'Data & Systems',
+      authors: ['Martin Kleppmann'],
+      published: '2026',
+      pages: 647,
+    });
+    assert.deepEqual(asked, ['openlibrary.org', 'sru.k10plus.de']);
+  });
+
+  test('a book nobody knows is "not found", not an outage', async () => {
+    const lookup = createLookup(openDatabase(':memory:'), async () => new Response('{}'));
+    await assert.rejects(lookup('9791234567896'), { statusCode: 404 });
+  });
+
+  test('a cover is downloaded once, and only from known hosts', async () => {
+    const asked: string[] = [];
+    const fetcher: Fetch = async (input) => {
+      const url = String(input);
+      asked.push(url);
+      if (url.endsWith('/sneaky.jpg')) {
+        return new Response(null, { status: 302, headers: { location: 'http://127.0.0.1/admin' } });
+      }
+      return new Response('jpeg-bytes', { headers: { 'content-type': 'image/jpeg' } });
+    };
+    const other = await buildApp({ ...config, dbPath: ':memory:', logLevel: 'silent' }, fetcher, 0);
+    const setup = await other.inject({
+      method: 'POST',
+      url: '/api/auth/setup',
+      payload: { username: 'aa', password: 'password123' },
+    });
+    const headers = { authorization: `Bearer ${setup.json().token}` };
+    const coverOf = async (coverUrl: string) => {
+      const book = await other.inject({
+        method: 'POST',
+        url: '/api/books',
+        headers,
+        payload: { title: coverUrl, coverUrl },
+      });
+      return other.inject({ url: `/api/books/${book.json().id}/cover`, headers });
+    };
+
+    const good = 'https://covers.openlibrary.org/b/id/1-M.jpg';
+    const first = await coverOf(good);
+    assert.equal(first.body, 'jpeg-bytes');
+    assert.equal((await coverOf(good)).body, 'jpeg-bytes');
+    assert.equal(asked.filter((u) => u === good).length, 1);
+
+    assert.equal((await coverOf('https://covers.openlibrary.org/sneaky.jpg')).statusCode, 404);
+    assert.equal((await coverOf('http://192.168.1.1/x.jpg')).statusCode, 302);
+    assert.ok(
+      asked.every((u) => new URL(u).hostname === 'covers.openlibrary.org'),
+      asked.join(),
+    );
+    await other.close();
   });
 
   test('CSV export imports into an empty library', async () => {
