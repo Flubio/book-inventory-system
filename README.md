@@ -6,6 +6,8 @@
 A self-hosted library for your shelves, built around a barcode scanner. Beep a book and it is catalogued,
 with title, authors and cover. Your library is then reachable from every device you own.
 
+**[See it in action →](https://flubio.github.io/book-inventory-system/)**
+
 ## Features
 
 - **Scan modes:** add, check, lend, return, remove. Success and failure sound different.
