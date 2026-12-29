@@ -28,9 +28,18 @@ with title, authors and cover. Your library is then reachable from every device 
 ## Quick start
 
 ```sh
+docker run -d --name books --restart unless-stopped \
+  -p 3000:3000 -v book-library:/data \
+  ghcr.io/flubio/book-inventory-system
+```
+
+The image runs on amd64 and arm64, including a Raspberry Pi with a 64-bit system. For HTTPS and a
+hardened setup, clone the repository and use Compose instead:
+
+```sh
 git clone https://github.com/Flubio/book-inventory-system.git
 cd book-inventory-system
-docker compose up -d --build
+docker compose up -d
 ```
 
 Open <http://localhost:3000> and create the administrator account.

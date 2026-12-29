@@ -188,12 +188,12 @@
       </section>
 
       <section class="block" id="install">
-        <h2>Running in three lines</h2>
+        <h2>Running in one command</h2>
         <div class="terminal">
           <button type="button" class="copy">Copy</button>
-          <pre><code>git clone https://github.com/Flubio/book-inventory-system.git
-cd book-inventory-system
-docker compose up -d --build</code></pre>
+          <pre><code>docker run -d --name books --restart unless-stopped \
+  -p 3000:3000 -v book-library:/data \
+  ghcr.io/flubio/book-inventory-system</code></pre>
         </div>
         <p class="lead">Open <code>http://localhost:3000</code> and create the admin account straight away. The first visitor gets it.</p>
         <div class="actions">

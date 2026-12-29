@@ -30,7 +30,8 @@ The target must not exist yet. To restore, stop the server, replace `library.db`
 
 ## Upgrades
 
-Back up, pull, then `docker compose up -d --build`. Migrations run at start-up.
+Back up first. Then `git pull && docker compose pull && docker compose up -d`, or add `--build` to run
+the code in your checkout. Migrations run at start-up.
 
 ## Forgotten admin password
 
