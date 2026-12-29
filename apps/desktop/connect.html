@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" />
+    <title>Connect to your library</title>
+    <style>
+      :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+      form { max-width: 22rem; margin: 18vh auto; display: grid; gap: .75rem; }
+      input, button { font: inherit; padding: .6rem; }
+      p { color: #b3341f; }
+    </style>
+  </head>
+  <body>
+    <form>
+      <h1>Connect to your library</h1>
+      <label for="url">Server address</label>
+      <input id="url" type="url" required placeholder="http://localhost:3000" />
+      <button type="submit">Connect</button>
+      <p role="alert"></p>
+    </form>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const input = document.querySelector('input');
+      input.value = params.get('url') || 'http://localhost:3000';
+      document.querySelector('p').textContent = params.get('error');
+      document.querySelector('form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        window.desktop.connect(input.value);
+      });
+    </script>
+  </body>
+</html>

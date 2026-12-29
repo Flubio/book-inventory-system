@@ -1,0 +1,48 @@
+{
+  "name": "@books/desktop",
+  "productName": "Book Inventory",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Desktop client for a Book Inventory server",
+  "author": "Matthias Lüft",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "build": {
+    "appId": "de.flubio.bookinventory",
+    "executableName": "book-inventory",
+    "files": [
+      "main.js",
+      "preload.js",
+      "connect.html",
+      "icon.png"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "."
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Office"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.productivity"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

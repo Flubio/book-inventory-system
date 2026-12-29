@@ -1,0 +1,13 @@
+{
+  "name": "@books/cli",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "books": "./src/main.ts"
+  },
+  "dependencies": {
+    "@books/client": "workspace:*",
+    "@books/shared": "workspace:*"
+  }
+}
