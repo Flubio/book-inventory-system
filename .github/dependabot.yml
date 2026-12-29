@@ -3,9 +3,17 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
+    # Node majors are upgraded by hand: image, CI, .nvmrc, engines and types move together.
+    ignore:
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
+    # Node majors are upgraded by hand: image, CI, .nvmrc, engines and types move together.
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
