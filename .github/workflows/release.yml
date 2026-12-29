@@ -53,6 +53,8 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          # Only the desktop apps: the image job leaves its own build record among the artifacts.
+          pattern: desktop-*
           path: dist
           merge-multiple: true
       - name: Create the release, or update its files on a re-run
