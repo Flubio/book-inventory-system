@@ -4,6 +4,10 @@
   "private": true,
   "description": "Self-hosted library management built around a barcode scanner",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Flubio/book-inventory-system.git"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"

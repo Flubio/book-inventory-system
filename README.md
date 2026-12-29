@@ -1,5 +1,8 @@
 # 📚 Book Inventory System
 
+[![CI](https://github.com/Flubio/book-inventory-system/actions/workflows/ci.yml/badge.svg)](https://github.com/Flubio/book-inventory-system/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
 A self-hosted library for your shelves, built around a barcode scanner. Beep a book and it is catalogued,
 with title, authors and cover. Your library is then reachable from every device you own.
 
@@ -23,7 +26,7 @@ with title, authors and cover. Your library is then reachable from every device 
 ## Quick start
 
 ```sh
-git clone <repository-url> book-inventory-system
+git clone https://github.com/Flubio/book-inventory-system.git
 cd book-inventory-system
 docker compose up -d --build
 ```
@@ -65,6 +68,10 @@ pnpm check      # lint, types, tests, build
 | `SECURE_COOKIES`       | `false`            | Set `true` when served over HTTPS                                       |
 | `TRUST_PROXY`          | `false`            | Set `true` only when reachable solely through a reverse proxy           |
 | `LOG_LEVEL`            | `info`             | `silent`, `error`, `warn`, `info`, `debug`                              |
+
+## Roadmap
+
+- Native Android and iOS apps (Capacitor around the existing web app), built on GitHub Actions.
 
 ## Documentation
 
