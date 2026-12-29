@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Landing page in `site/`, published to GitHub Pages.
 - Desktop apps are attached to the GitHub Release of each version tag.
 
 ## 1.0.0

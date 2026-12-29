@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Book Inventory</title>
+  <rect width="512" height="512" fill="#1f3a2e"/>
+  <g fill="#f6f3ec">
+    <path d="M112 128h20v256h-20zm40 0h40v256h-40zm64 0h16v256h-16zm40 0h56v256h-56zm80 0h16v256h-16zm36 0h28v256h-28z"/>
+  </g>
+  <path d="M80 248h352v16H80z" fill="#e2573f"/>
+</svg>
