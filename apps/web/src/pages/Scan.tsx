@@ -14,6 +14,7 @@ import { Link, useLocation } from 'react-router';
 import { useCanWrite } from '../App.tsx';
 import { api } from '../api.ts';
 import { coverSrc } from '../components/Cover.tsx';
+import { Spinner } from '../components/Loading.tsx';
 import { flushScans, isOffline, pendingScans, queueScan, subscribePending } from '../offline.ts';
 
 const CameraScanner = lazy(() => import('../components/CameraScanner.tsx'));
@@ -52,6 +53,7 @@ export function Scan() {
   const [borrower, setBorrower] = useState('');
   const [camera, setCamera] = useState(false);
   const [log, setLog] = useState<Entry[]>([]);
+  const [busy, setBusy] = useState(0);
   const waiting = useSyncExternalStore(subscribePending, () => pendingScans().length);
   const report = useCallback((entry: Omit<Entry, 'id'>) => {
     beep(entry.ok);
@@ -69,6 +71,7 @@ export function Scan() {
         // randomUUID only exists in secure contexts; without it a retry is simply not deduplicated.
         requestId: crypto.randomUUID?.(),
       };
+      setBusy((n) => n + 1);
       try {
         const result = await api.scan(request);
         report({ ok: true, message: result.message, result });
@@ -81,6 +84,8 @@ export function Scan() {
           const isbn = normalizeIsbn(code) ?? undefined;
           report({ ok: false, message: (error as Error).message, isbn });
         }
+      } finally {
+        setBusy((n) => n - 1);
       }
     },
     [mode, shelf, borrower, queryClient, report],
@@ -163,10 +168,11 @@ export function Scan() {
         </button>
       </form>
       {camera && (
-        <Suspense fallback={<p>Starting camera…</p>}>
+        <Suspense fallback={<Spinner label="Starting camera…" />}>
           <CameraScanner onCode={submit} />
         </Suspense>
       )}
+      {busy > 0 && <Spinner label={busy > 1 ? `Working on ${busy} scans…` : 'Looking up your scan…'} />}
       {waiting > 0 && <p className="warn">{waiting} scan(s) waiting to sync</p>}
       <ul className="log" aria-live="polite">
         {log.map((entry) => (

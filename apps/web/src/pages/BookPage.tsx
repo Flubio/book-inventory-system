@@ -1,16 +1,18 @@
-import { type Book, type BookDraft, bookInputSchema, READING_STATUSES } from '@books/shared';
+import { type Book, type BookDraft, bookInputSchema, normalizeIsbn, READING_STATUSES } from '@books/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useCanWrite } from '../App.tsx';
 import { api } from '../api.ts';
 import { Cover } from '../components/Cover.tsx';
+import { Spinner } from '../components/Loading.tsx';
+import { Toast } from '../components/Toast.tsx';
 
 export function BookPage() {
   const id = Number(useParams().id) || undefined;
   const isbn = useSearchParams()[0].get('isbn') ?? '';
   const book = useQuery({ queryKey: ['book', id], queryFn: () => api.book(id as number), enabled: !!id });
-  if (id && book.isPending) return <p>Loading…</p>;
+  if (id && book.isPending) return <Spinner label="Loading book…" />;
   if (book.error) return <p className="error">{book.error.message}</p>;
   // Keyed, so the uncontrolled form starts over when a different book is shown.
   return <BookForm key={id ?? 'new'} book={book.data} isbn={isbn} />;
@@ -42,6 +44,25 @@ function readForm(form: FormData): BookDraft {
     notes: get('notes'),
     quantity: Number(get('quantity')),
   };
+}
+
+/** Metadata for an ISBN. Shared by the automatic suggestion and the button, so it is fetched once. */
+const lookupOptions = (isbn: string) => ({
+  queryKey: ['lookup', isbn],
+  queryFn: () => api.lookup(isbn),
+  // Published metadata does not change, so a save or live update must not refetch it.
+  staleTime: 'static' as const,
+  retry: false,
+});
+
+/** The value once it has stopped changing, so a half-typed number is never looked up. */
+function useSettled(value: string, delayMs = 500) {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(value), delayMs);
+    return () => clearTimeout(timer);
+  }, [value, delayMs]);
+  return settled;
 }
 
 function BookForm({ book, isbn }: { book?: Book; isbn: string }) {
@@ -76,13 +97,25 @@ function BookForm({ book, isbn }: { book?: Book; isbn: string }) {
       }),
     onSuccess: done,
   });
+  const form = useRef<HTMLFormElement>(null);
+  const [typed, setTyped] = useState(book?.isbn ?? isbn);
+  const [handled, setHandled] = useState('');
+  const complete = normalizeIsbn(useSettled(typed)) ?? '';
+  // A saved book's own ISBN is not news; only a new or changed one is worth looking up.
+  const wanted = canWrite && complete !== book?.isbn ? complete : '';
+  const suggestion = useQuery({ ...lookupOptions(wanted), enabled: !!wanted });
+
+  const fill = (found: Partial<BookDraft>) => {
+    // Start from what is in the form now, so unsaved typing survives.
+    setPrefill({ ...readForm(new FormData(form.current as HTMLFormElement)), ...found });
+    setVersion((v) => v + 1);
+    setHandled(found.isbn ?? '');
+  };
   const autofill = useMutation({
-    mutationFn: (code: string) => api.lookup(code),
-    onSuccess: (found) => {
-      setPrefill((previous) => ({ ...previous, ...found }));
-      setVersion((v) => v + 1);
-    },
+    mutationFn: (code: string) => queryClient.fetchQuery(lookupOptions(normalizeIsbn(code) ?? code)),
+    onSuccess: fill,
   });
+  const searching = autofill.isPending || (!!wanted && suggestion.isFetching);
 
   const onSave = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -112,20 +145,28 @@ function BookForm({ book, isbn }: { book?: Book; isbn: string }) {
           {error.message}
         </p>
       )}
-      <form key={version} className="card" onSubmit={onSave}>
+      <form key={version} ref={form} className="card" onSubmit={onSave}>
         <fieldset disabled={!canWrite}>
-          {field('isbn', 'ISBN')}
+          {field('isbn', 'ISBN', {
+            onChange: (e: FormEvent<HTMLInputElement>) => setTyped(e.currentTarget.value),
+            // Scanners send Enter, which must not save a half-filled book.
+            onKeyDown: (e: KeyboardEvent) => e.key === 'Enter' && e.preventDefault(),
+          })}
           {canWrite && (
-            <button
-              type="button"
-              className="quiet"
-              disabled={autofill.isPending}
-              onClick={(e) =>
-                autofill.mutate(String(new FormData(e.currentTarget.form as HTMLFormElement).get('isbn')))
-              }
-            >
-              Fill from ISBN
-            </button>
+            <div className="row">
+              <button
+                type="button"
+                className="quiet"
+                disabled={searching || !normalizeIsbn(typed)}
+                onClick={() => autofill.mutate(typed)}
+              >
+                Fill from ISBN
+              </button>
+              {searching && <Spinner label="Looking up this ISBN, this can take a few seconds…" />}
+              {!searching && wanted && suggestion.error && (
+                <small role="status">{suggestion.error.message}</small>
+              )}
+            </div>
           )}
           {field('title', 'Title', { required: true })}
           {field('authors', 'Authors (comma separated)')}
@@ -161,7 +202,7 @@ function BookForm({ book, isbn }: { book?: Book; isbn: string }) {
           </label>
           <div className="row">
             <button type="submit" disabled={save.isPending}>
-              Save
+              {save.isPending ? <Spinner label="Saving…" /> : 'Save'}
             </button>
             {book && (
               <button
@@ -195,6 +236,16 @@ function BookForm({ book, isbn }: { book?: Book; isbn: string }) {
           </label>
           <button type="submit">Lend</button>
         </form>
+      )}
+      {wanted && suggestion.data && handled !== wanted && (
+        <Toast
+          action="Fill fields"
+          onAction={() => fill(suggestion.data)}
+          onDismiss={() => setHandled(wanted)}
+        >
+          We can fill the fields for you: <strong>{suggestion.data.title}</strong>
+          {suggestion.data.authors?.length ? ` by ${suggestion.data.authors.join(', ')}` : ''}
+        </Toast>
       )}
     </div>
   );

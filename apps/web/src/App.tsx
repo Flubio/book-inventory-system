@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext } from 'react';
 import { Navigate, NavLink, Route, Routes } from 'react-router';
 import { ApiError, api } from './api.ts';
+import { ActivityBar, Spinner } from './components/Loading.tsx';
 import { useKeyboardWedge, useLiveUpdates } from './hooks.ts';
 import { BookPage } from './pages/BookPage.tsx';
 import { Dashboard } from './pages/Dashboard.tsx';
@@ -18,7 +19,12 @@ export const useCanWrite = () => useUser().role !== 'viewer';
 
 export function App() {
   const me = useQuery({ queryKey: ['me'], queryFn: api.me, retry: false });
-  if (me.isPending) return <p className="center">Loading…</p>;
+  if (me.isPending)
+    return (
+      <p className="center">
+        <Spinner label="Loading…" />
+      </p>
+    );
   if (me.error && !(me.error instanceof ApiError && me.error.status === 401)) {
     return (
       <p className="center">
@@ -49,6 +55,7 @@ function Shell() {
   };
   return (
     <>
+      <ActivityBar />
       <header>
         <strong>📚 Book Inventory</strong>
         <nav>
