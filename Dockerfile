@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS base
+FROM node:26-alpine AS base
 RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -18,7 +18,7 @@ RUN pnpm --filter @books/web build
 FROM base AS deps
 RUN pnpm install --frozen-lockfile --prod --filter "@books/server..."
 
-FROM node:24-alpine
+FROM node:26-alpine
 ENV NODE_ENV=production DB_PATH=/data/library.db WEB_DIR=/app/web NODE_OPTIONS=--disable-warning=ExperimentalWarning
 WORKDIR /app
 COPY --from=deps /app ./
