@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Desktop apps are attached to the GitHub Release of each version tag.
+
 ## 1.0.0
 
 Initial release.

@@ -42,7 +42,7 @@ Then open **Scan** and pull the trigger.
 | Client      | How                                                                                                               |
 | ----------- | ----------------------------------------------------------------------------------------------------------------- |
 | Web / phone | Open the server URL, then "Install app" or "Add to Home Screen". Needs [HTTPS](docs/deployment.md) off localhost. |
-| Desktop     | `pnpm desktop`, or `pnpm --filter @books/desktop dist` for an installer for your OS.                              |
+| Desktop     | Download from [Releases](https://github.com/Flubio/book-inventory-system/releases) (unsigned), or run `pnpm desktop`. |
 | Terminal    | `pnpm cli login http://localhost:3000`, then `pnpm cli scan --shelf "Living room"`.                               |
 | Your own    | Create a token under Settings and see the interactive reference at `/api/docs`.                                   |
 
