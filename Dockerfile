@@ -1,5 +1,8 @@
 # syntax=docker/dockerfile:1
-FROM node:24-alpine AS base
+# Both build stages run on the builder's own CPU: their output (static files and plain JavaScript,
+# no native modules) is the same for every architecture. The final stage has no RUN step, so an
+# arm64 image can be built on an amd64 machine without emulation.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS base
 RUN npm install -g pnpm@11.29.1
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
@@ -17,6 +20,8 @@ RUN pnpm --filter @books/web build
 
 FROM base AS deps
 RUN pnpm install --frozen-lockfile --prod --filter "@books/server..."
+# An empty directory to copy as /data, so that it can be owned by the unprivileged user.
+RUN mkdir /empty
 
 FROM node:24-alpine
 ENV NODE_ENV=production DB_PATH=/data/library.db WEB_DIR=/app/web NODE_OPTIONS=--disable-warning=ExperimentalWarning
@@ -25,7 +30,7 @@ COPY --from=deps /app ./
 COPY packages/shared/src packages/shared/src
 COPY apps/server/src apps/server/src
 COPY --from=web /app/apps/web/dist web
-RUN mkdir /data && chown node:node /data
+COPY --from=deps --chown=node:node /empty /data
 USER node
 VOLUME /data
 EXPOSE 3000

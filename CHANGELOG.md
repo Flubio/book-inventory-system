@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Docker images for amd64 and arm64 on the GitHub container registry.
 - Landing page in `site/`, published to GitHub Pages.
 - Desktop apps are attached to the GitHub Release of each version tag.
 
